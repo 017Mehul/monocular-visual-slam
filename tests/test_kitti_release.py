@@ -1,18 +1,19 @@
-from scripts.check_kitti_release import SEQUENCES, evaluate
+from scripts.check_kitti_release import FULL_FRAME_COUNTS, SEQUENCES, evaluate
 
 
 def evidence():
     summary = {
         "sequences_requested": list(SEQUENCES), "frame_limit": None, "ablation_flags": [],
         "results": [
-            {"sequence": seq, "completed": True, "samples": 97, "first_aligned_frame_id": 0,
-             "last_aligned_frame_id": 99, "ate_rmse_m": 25, "rpe_translation_rmse_m": 5,
+            {"sequence": seq, "completed": True, "samples": FULL_FRAME_COUNTS[seq] - 3, "first_aligned_frame_id": 0,
+             "last_aligned_frame_id": FULL_FRAME_COUNTS[seq] - 1, "ate_rmse_m": 25, "rpe_translation_rmse_m": 5,
              "rpe_rotation_rmse_deg": 5, "tracking_success_rate": 0.9, "p95_frame_time_ms": 250}
             for seq in SEQUENCES
         ],
     }
     manifest = {
-        "sequences": {seq: {"image_count": 100, "ground_truth_pose_lines": 100, "calibration_present": True}
+        "sequences": {seq: {"image_count": FULL_FRAME_COUNTS[seq],
+                            "ground_truth_pose_lines": FULL_FRAME_COUNTS[seq], "calibration_present": True}
                       for seq in SEQUENCES},
     }
     return summary, manifest
@@ -64,3 +65,12 @@ def test_gate_rejects_overflowing_metrics():
     summary, manifest = evidence()
     summary["results"][0]["ate_rmse_m"] = 10 ** 400
     assert evaluate(summary, manifest) == ["00: missing or invalid ate_rmse_m"]
+
+
+def test_partial_locally_matching_dataset_is_rejected():
+    summary, manifest = evidence()
+    manifest["sequences"]["00"].update(image_count=100, ground_truth_pose_lines=100)
+    summary["results"][0].update(samples=100, last_aligned_frame_id=99)
+    assert evaluate(summary, manifest) == [
+        "00: incomplete or inconsistent trajectory coverage",
+    ]
