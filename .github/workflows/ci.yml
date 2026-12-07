@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, "production-readiness/**" ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, "production-readiness/**" ]
   workflow_dispatch:
 
 jobs:

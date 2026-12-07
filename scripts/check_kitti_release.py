@@ -17,7 +17,12 @@ MIN_POSE_COVERAGE = 0.90
 
 
 def finite(value):
-    return type(value) in (int, float) and math.isfinite(value)
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
 
 
 def evaluate(summary, manifest):
@@ -71,6 +76,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--summary", type=Path, required=True)
     parser.add_argument("--dataset-manifest", type=Path, required=True)
+    parser.add_argument("--report", type=Path, help="Write machine-readable verdict and diagnostics")
     args = parser.parse_args()
     try:
         summary, manifest = (
@@ -80,7 +86,15 @@ def main():
             raise ValueError("Expected two JSON objects")
         errors = evaluate(summary, manifest)
     except (ValueError, OSError) as exc:
-        parser.error(str(exc))
+        errors = [f"Could not read benchmark evidence: {exc}"]
+    if args.report is not None:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(json.dumps({
+            "passed": not errors, "errors": errors, "sequences": list(SEQUENCES),
+            "minimum_pose_coverage": MIN_POSE_COVERAGE,
+            "policy": {name: {"bound": bound, "direction": direction}
+                       for name, (bound, direction) in POLICY.items()},
+        }, indent=2) + "\n", encoding="utf-8")
     if errors:
         print("\n".join(errors))
         return 1
