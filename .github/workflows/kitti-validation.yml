@@ -12,6 +12,7 @@ on:
       - ".github/workflows/kitti-validation.yml"
       - "scripts/download_kitti_subset.py"
       - "scripts/kitti_large_benchmark.py"
+      - "scripts/check_kitti_release.py"
       - "scripts/evaluate_loop_closure.py"
       - "slam/**"
   workflow_dispatch:
@@ -118,37 +119,9 @@ jobs:
       - name: Enforce accuracy and runtime acceptance thresholds
         if: always()
         run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-
-          path = Path("outputs/kitti_benchmark/benchmark_summary.json")
-          if not path.is_file():
-              raise SystemExit("FAIL: benchmark summary missing")
-          summary = json.loads(path.read_text(encoding="utf-8"))
-          if not summary.get("accuracy_thresholds_configured"):
-              raise SystemExit("FAIL: no acceptance thresholds were configured")
-          requested = summary.get("sequences_requested", [])
-          results = {item.get("sequence"): item for item in summary.get("results", [])}
-          failures = []
-          for sequence in requested:
-              result = results.get(sequence)
-              if not result or not result.get("completed"):
-                  failures.append(f"{sequence}: benchmark incomplete")
-              elif result.get("accuracy_passed") is not True:
-                  failures.append(
-                      f"{sequence}: accuracy/runtime gate failed; "
-                      f"ATE={result.get('ate_rmse_m')}, "
-                      f"RPE_t={result.get('rpe_translation_rmse_m')}, "
-                      f"RPE_r={result.get('rpe_rotation_rmse_deg')}, "
-                      f"tracking={result.get('tracking_success_rate')}, "
-                      f"P95={result.get('p95_frame_time_ms')}"
-                  )
-          if failures:
-              print("\n".join(failures))
-              raise SystemExit(1)
-          print("All requested KITTI sequences passed accuracy and runtime thresholds.")
-          PY
+          python scripts/check_kitti_release.py \
+            --summary outputs/kitti_benchmark/benchmark_summary.json \
+            --dataset-manifest outputs/kitti_dataset_manifest.json
 
       - name: Retain benchmark and loop-retrieval results
         if: always()

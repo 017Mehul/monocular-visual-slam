@@ -253,6 +253,11 @@ def main():
     accuracy_evaluated = [r for r in completed if r.get("accuracy_passed") is not None]
     summary = {
         "dataset_root": str(root),
+        "frame_limit": args.frames,
+        "ablation_flags": [
+            flag for flag in ("no_ba", "enable_ba", "no_loop_closure", "no_map_pnp", "enable_map_pnp")
+            if getattr(args, flag)
+        ],
         "sequences_requested": sequences,
         "sequences_completed": len(completed),
         "sequences_accuracy_passed": sum(r["accuracy_passed"] is True for r in accuracy_evaluated),
