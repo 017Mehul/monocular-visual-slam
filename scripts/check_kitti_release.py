@@ -5,7 +5,10 @@ import json
 import math
 from pathlib import Path
 
-SEQUENCES = ("00", "01", "02")
+# Verified from the official KITTI odometry ground-truth pose archive.
+# See https://www.cvlibs.net/datasets/kitti/eval_odometry.php.
+FULL_FRAME_COUNTS = {"00": 4541, "01": 1101, "02": 4661}
+SEQUENCES = tuple(FULL_FRAME_COUNTS)
 POLICY = {
     "ate_rmse_m": (25.0, "at most"),
     "rpe_translation_rmse_m": (5.0, "at most"),
@@ -55,7 +58,8 @@ def evaluate(summary, manifest):
         samples = row.get("samples")
         first, last = row.get("first_aligned_frame_id"), row.get("last_aligned_frame_id")
         if (
-            type(total) is not int or total < 2 or type(images) is not int or images != total
+            type(total) is not int or total != FULL_FRAME_COUNTS[seq]
+            or type(images) is not int or images != total
             or metadata.get("calibration_present") is not True
             or type(samples) is not int or not 2 <= samples <= total
             or type(first) is not int or type(last) is not int or not 0 <= first < last < total
@@ -92,6 +96,7 @@ def main():
         args.report.write_text(json.dumps({
             "passed": not errors, "errors": errors, "sequences": list(SEQUENCES),
             "minimum_pose_coverage": MIN_POSE_COVERAGE,
+            "official_frame_counts": FULL_FRAME_COUNTS,
             "policy": {name: {"bound": bound, "direction": direction}
                        for name, (bound, direction) in POLICY.items()},
         }, indent=2) + "\n", encoding="utf-8")
