@@ -1,0 +1,14 @@
+{
+  "official_benchmark": "https://www.cvlibs.net/datasets/kitti/eval_odometry.php",
+  "dataset_sequence": "00",
+  "run_kind": "diagnostic_only_not_release_evidence",
+  "model_code_commit": "94fcaf0200c082a2d648ce8db1aba502a1dec3c2",
+  "frame_limit": 20,
+  "pose_samples": 21,
+  "completed": true,
+  "ate_rmse_m": 0.3368941542459016,
+  "rpe_rotation_rmse_deg": 0.7386080748670174,
+  "rpe_translation_rmse_m": 0.24428993006619554,
+  "p95_frame_time_ms": 31.823,
+  "limits": "20 tracking frames and bootstrap image on a single sequence. Cannot establish loop closure stability, complete trajectory accuracy, or performance on 01/02."
+}
